@@ -23,7 +23,7 @@ function toFriendlyAuthError(message: string): string {
     return 'Escribe un correo válido.';
   }
   if (lower.includes('email not confirmed')) {
-    return 'Tu cuenta aún requiere confirmar el correo.';
+    return 'Confirma tu correo antes de iniciar sesión.';
   }
   if (lower.includes('rate limit') || lower.includes('too many requests')) {
     return 'Demasiados intentos. Espera un momento e inténtalo de nuevo.';
@@ -90,7 +90,7 @@ export function useAuth() {
       if (!data.session) {
         return {
           error: null,
-          info: 'Cuenta creada. Revisa tu correo o desactiva la confirmación de email en Supabase.',
+          info: 'Cuenta creada. Revisa tu correo para confirmarla antes de entrar.',
         };
       }
 
