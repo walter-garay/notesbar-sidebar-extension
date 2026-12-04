@@ -1,6 +1,9 @@
 import { useCallback, useEffect, useState } from 'react';
 import type { Session, User } from '@supabase/supabase-js';
 import { supabase } from '../lib/supabase';
+import { extensionStorage } from '../lib/storage';
+
+const CACHED_USER_KEY = 'notesbar-cached-user';
 
 interface AuthActionResult {
   error: string | null;
@@ -32,44 +35,119 @@ function toFriendlyAuthError(message: string): string {
   return 'No se pudo completar la acción. Inténtalo de nuevo.';
 }
 
+async function saveCachedUser(user: User | null): Promise<void> {
+  try {
+    if (user) {
+      await extensionStorage.setItem(CACHED_USER_KEY, JSON.stringify(user));
+    } else {
+      await extensionStorage.removeItem(CACHED_USER_KEY);
+    }
+  } catch {
+    // Ignore storage errors
+  }
+}
+
+async function loadCachedUser(): Promise<User | null> {
+  try {
+    const raw = await extensionStorage.getItem(CACHED_USER_KEY);
+    if (!raw) return null;
+    return JSON.parse(raw) as User;
+  } catch {
+    return null;
+  }
+}
+
 export function useAuth() {
   const [session, setSession] = useState<Session | null>(null);
+  const [cachedUser, setCachedUser] = useState<User | null>(null);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
     let mounted = true;
 
-    supabase.auth.getSession().then(({ data }) => {
-      if (mounted) {
-        setSession(data.session ?? null);
-        setLoading(false);
+    async function initAuth() {
+      const storedUser = await loadCachedUser();
+      if (mounted && storedUser) {
+        setCachedUser(storedUser);
       }
-    });
+
+      try {
+        const { data } = await supabase.auth.getSession();
+        if (!mounted) return;
+
+        if (data.session?.user) {
+          setSession(data.session);
+          setCachedUser(data.session.user);
+          await saveCachedUser(data.session.user);
+        } else if (navigator.onLine && !storedUser) {
+          setSession(null);
+        }
+      } catch {
+        // Offline or network error: keep cachedUser so user stays signed in locally
+      } finally {
+        if (mounted) {
+          setLoading(false);
+        }
+      }
+    }
+
+    void initAuth();
 
     const {
       data: { subscription },
-    } = supabase.auth.onAuthStateChange((_event, nextSession) => {
-      if (mounted) {
-        setSession(nextSession);
+    } = supabase.auth.onAuthStateChange((event, nextSession) => {
+      if (!mounted) return;
+
+      if (event === 'SIGNED_OUT') {
+        setSession(null);
+        setCachedUser(null);
+        void saveCachedUser(null);
         setLoading(false);
+        return;
       }
+
+      if (nextSession?.user) {
+        setSession(nextSession);
+        setCachedUser(nextSession.user);
+        void saveCachedUser(nextSession.user);
+      }
+      setLoading(false);
     });
+
+    const handleOnline = () => {
+      void supabase.auth.getSession().then(({ data }) => {
+        if (!mounted) return;
+        if (data.session?.user) {
+          setSession(data.session);
+          setCachedUser(data.session.user);
+          void saveCachedUser(data.session.user);
+        }
+      });
+    };
+
+    window.addEventListener('online', handleOnline);
 
     return () => {
       mounted = false;
       subscription.unsubscribe();
+      window.removeEventListener('online', handleOnline);
     };
   }, []);
 
   const signIn = useCallback(
     async (email: string, password: string): Promise<AuthActionResult> => {
-      const { error } = await supabase.auth.signInWithPassword({
+      const { data, error } = await supabase.auth.signInWithPassword({
         email: email.trim(),
         password,
       });
 
       if (error) {
         return { error: toFriendlyAuthError(error.message) };
+      }
+
+      if (data.user) {
+        setCachedUser(data.user);
+        await saveCachedUser(data.user);
       }
       return { error: null };
     },
@@ -94,16 +172,28 @@ export function useAuth() {
         };
       }
 
+      if (data.user) {
+        setCachedUser(data.user);
+        await saveCachedUser(data.user);
+      }
+
       return { error: null };
     },
     [],
   );
 
   const signOut = useCallback(async (): Promise<void> => {
-    await supabase.auth.signOut();
+    setSession(null);
+    setCachedUser(null);
+    await saveCachedUser(null);
+    try {
+      await supabase.auth.signOut();
+    } catch {
+      // Allow local sign out even if offline
+    }
   }, []);
 
-  const user: User | null = session?.user ?? null;
+  const user: User | null = session?.user ?? cachedUser;
 
   return {
     session,

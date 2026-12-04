@@ -41,7 +41,7 @@ export function SearchFilterBar({
   const selectedTags = tags.filter((t) => selectedTagIds.includes(t.id));
 
   return (
-    <div className="border-b border-slate-200/60 bg-[#f8f9fb]/90 px-3.5 py-2 backdrop-blur-md">
+    <div className="relative z-30 border-b border-slate-200/60 bg-[#f8f9fb]/90 px-3.5 py-2 backdrop-blur-md">
       <div className="flex items-center gap-1.5">
         {/* Small search input */}
         <div className="relative flex-1">
@@ -86,7 +86,7 @@ export function SearchFilterBar({
           </button>
 
           {dropdownOpen && (
-            <div className="animate-soft-pop absolute top-full right-0 z-30 mt-1.5 w-52 rounded-xl border border-slate-200 bg-white p-2 shadow-md">
+            <div className="animate-soft-pop absolute top-full right-0 z-50 mt-1.5 w-52 rounded-xl border border-slate-200 bg-white p-2 shadow-lg">
               <div className="mb-1 flex items-center justify-between px-1">
                 <span className="text-[11px] font-medium text-slate-500">
                   Filtrar por etiqueta

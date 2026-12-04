@@ -89,7 +89,7 @@ export function NoteTagsBar({
           </button>
 
           {pickerOpen && (
-            <div className="animate-soft-pop absolute bottom-full left-0 z-30 mb-1.5 w-52 rounded-xl border border-slate-200 bg-white p-2 shadow-md">
+            <div className="animate-soft-pop absolute bottom-full left-0 z-40 mb-1.5 w-52 rounded-xl border border-slate-200 bg-white p-2 shadow-md">
               <form onSubmit={handleSubmit} className="flex items-center gap-1">
                 <Tag className="h-3.5 w-3.5 shrink-0 text-slate-400" />
                 <input

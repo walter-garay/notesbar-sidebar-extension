@@ -7,7 +7,7 @@ import type { NoteRow } from '../types/database';
 const PAGE_SIZE = 30;
 const AUTOSAVE_DELAY_MS = 1000;
 
-export type SaveStatus = 'idle' | 'saving' | 'saved' | 'error';
+export type SaveStatus = 'idle' | 'saving' | 'saved' | 'offline' | 'error';
 
 interface PendingSave {
   noteId: string;
@@ -16,6 +16,24 @@ interface PendingSave {
   sortOrder: number;
   timerId: number;
 }
+
+interface OutboxUpsertOp {
+  type: 'upsert';
+  note: NoteRow;
+}
+
+interface OutboxPatchOp {
+  type: 'patch';
+  noteId: string;
+  patch: Partial<
+    Pick<
+      NoteRow,
+      'content_html' | 'plain_text' | 'is_archived' | 'sort_order' | 'updated_at'
+    >
+  >;
+}
+
+type OutboxOp = OutboxUpsertOp | OutboxPatchOp;
 
 interface SearchRpcRow {
   id: string;
@@ -32,6 +50,10 @@ function getCacheKey(userId: string): string {
   return `notesbar-cache-${userId}`;
 }
 
+function getOutboxKey(userId: string): string {
+  return `notesbar-outbox-${userId}`;
+}
+
 function sortNotesList(list: NoteRow[]): NoteRow[] {
   return [...list].sort((a, b) => {
     if (a.is_archived !== b.is_archived) {
@@ -39,6 +61,18 @@ function sortNotesList(list: NoteRow[]): NoteRow[] {
     }
     return b.sort_order - a.sort_order;
   });
+}
+
+function isNetworkFailure(error: { message?: string } | null): boolean {
+  if (!navigator.onLine) return true;
+  if (!error?.message) return false;
+  const msg = error.message.toLowerCase();
+  return (
+    msg.includes('failed to fetch') ||
+    msg.includes('networkerror') ||
+    msg.includes('network request failed') ||
+    msg.includes('fetch')
+  );
 }
 
 export function useNotes(
@@ -57,6 +91,7 @@ export function useNotes(
   const lastSavedHtmlRef = useRef<Map<string, string>>(new Map());
   const savedResetTimerRef = useRef<number | null>(null);
   const offsetRef = useRef(0);
+  const syncingOutboxRef = useRef(false);
 
   const trimmedQuery = searchQuery.trim();
   const isFiltered = trimmedQuery.length > 0 || selectedTagIds.length > 0;
@@ -75,6 +110,71 @@ export function useNotes(
     [isFiltered, userId],
   );
 
+  const readOutbox = useCallback(async (): Promise<OutboxOp[]> => {
+    try {
+      const raw = await extensionStorage.getItem(getOutboxKey(userId));
+      if (!raw) return [];
+      const parsed = JSON.parse(raw) as OutboxOp[];
+      return Array.isArray(parsed) ? parsed : [];
+    } catch {
+      return [];
+    }
+  }, [userId]);
+
+  const writeOutbox = useCallback(
+    async (ops: OutboxOp[]) => {
+      try {
+        if (ops.length === 0) {
+          await extensionStorage.removeItem(getOutboxKey(userId));
+        } else {
+          await extensionStorage.setItem(
+            getOutboxKey(userId),
+            JSON.stringify(ops),
+          );
+        }
+      } catch {
+        // Ignore storage write errors
+      }
+    },
+    [userId],
+  );
+
+  const enqueueOutbox = useCallback(
+    async (op: OutboxOp) => {
+      const existing = await readOutbox();
+      const noteId = op.type === 'upsert' ? op.note.id : op.noteId;
+
+      const merged = [...existing];
+      const idx = merged.findIndex(
+        (item) => (item.type === 'upsert' ? item.note.id : item.noteId) === noteId,
+      );
+
+      if (idx >= 0) {
+        const prev = merged[idx];
+        if (prev.type === 'upsert' && op.type === 'patch') {
+          merged[idx] = {
+            type: 'upsert',
+            note: { ...prev.note, ...op.patch },
+          };
+        } else if (prev.type === 'patch' && op.type === 'patch') {
+          merged[idx] = {
+            type: 'patch',
+            noteId,
+            patch: { ...prev.patch, ...op.patch },
+          };
+        } else {
+          merged[idx] = op;
+        }
+      } else {
+        merged.push(op);
+      }
+
+      await writeOutbox(merged);
+      setSaveStatus('offline');
+    },
+    [readOutbox, writeOutbox],
+  );
+
   const markSavedBrief = useCallback(() => {
     setSaveStatus('saved');
     if (savedResetTimerRef.current !== null) {
@@ -85,6 +185,55 @@ export function useNotes(
     }, 1800);
   }, []);
 
+  const syncOutbox = useCallback(async (): Promise<boolean> => {
+    if (syncingOutboxRef.current || !navigator.onLine) return false;
+    syncingOutboxRef.current = true;
+
+    try {
+      const ops = await readOutbox();
+      if (ops.length === 0) return false;
+
+      setSaveStatus('saving');
+      const remaining: OutboxOp[] = [];
+
+      for (let i = 0; i < ops.length; i++) {
+        const op = ops[i];
+        if (op.type === 'upsert') {
+          const { error } = await supabase
+            .from('notesbar_notes')
+            .upsert(op.note, { onConflict: 'id' });
+          if (error) {
+            remaining.push(...ops.slice(i));
+            break;
+          }
+          lastSavedHtmlRef.current.set(op.note.id, op.note.content_html);
+        } else {
+          const { error } = await supabase
+            .from('notesbar_notes')
+            .update(op.patch)
+            .eq('id', op.noteId);
+          if (error) {
+            remaining.push(...ops.slice(i));
+            break;
+          }
+          if (typeof op.patch.content_html === 'string') {
+            lastSavedHtmlRef.current.set(op.noteId, op.patch.content_html);
+          }
+        }
+      }
+
+      await writeOutbox(remaining);
+      if (remaining.length === 0) {
+        markSavedBrief();
+        return true;
+      }
+      setSaveStatus('offline');
+      return false;
+    } finally {
+      syncingOutboxRef.current = false;
+    }
+  }, [markSavedBrief, readOutbox, writeOutbox]);
+
   const commitSave = useCallback(
     async (pending: PendingSave) => {
       const lastHtml = lastSavedHtmlRef.current.get(pending.noteId);
@@ -92,21 +241,39 @@ export function useNotes(
         return;
       }
 
-      setSaveStatus('saving');
       const updatedAt = new Date().toISOString();
+      const patch = {
+        content_html: pending.contentHtml,
+        plain_text: pending.plainText,
+        sort_order: pending.sortOrder,
+        updated_at: updatedAt,
+      };
 
+      if (!navigator.onLine) {
+        await enqueueOutbox({
+          type: 'patch',
+          noteId: pending.noteId,
+          patch,
+        });
+        return;
+      }
+
+      setSaveStatus('saving');
       const { error } = await supabase
         .from('notesbar_notes')
-        .update({
-          content_html: pending.contentHtml,
-          plain_text: pending.plainText,
-          sort_order: pending.sortOrder,
-          updated_at: updatedAt,
-        })
+        .update(patch)
         .eq('id', pending.noteId);
 
       if (error) {
-        setSaveStatus('error');
+        if (isNetworkFailure(error)) {
+          await enqueueOutbox({
+            type: 'patch',
+            noteId: pending.noteId,
+            patch,
+          });
+        } else {
+          setSaveStatus('error');
+        }
         return;
       }
 
@@ -116,7 +283,7 @@ export function useNotes(
         markSavedBrief();
       }
     },
-    [markSavedBrief],
+    [enqueueOutbox, markSavedBrief],
   );
 
   const flushNote = useCallback(
@@ -145,6 +312,8 @@ export function useNotes(
 
   const fetchPage = useCallback(
     async (offset: number): Promise<NoteRow[] | null> => {
+      if (!navigator.onLine) return null;
+
       if (isFiltered) {
         const { data, error } = await supabase.rpc('notesbar_search_notes', {
           p_query: trimmedQuery,
@@ -207,6 +376,17 @@ export function useNotes(
         setLoading(true);
       }
 
+      if (!navigator.onLine) {
+        const pendingOps = await readOutbox();
+        if (active && pendingOps.length > 0) {
+          setSaveStatus('offline');
+        }
+        if (active) setLoading(false);
+        return;
+      }
+
+      await syncOutbox();
+
       const rows = await fetchPage(0);
       if (!active) return;
 
@@ -229,7 +409,41 @@ export function useNotes(
     return () => {
       active = false;
     };
-  }, [userId, isFiltered, trimmedQuery, tagFilterKey, fetchPage, persistCache]);
+  }, [
+    userId,
+    isFiltered,
+    trimmedQuery,
+    tagFilterKey,
+    fetchPage,
+    persistCache,
+    readOutbox,
+    syncOutbox,
+  ]);
+
+  // Sync outbox automatically when internet comes back
+  useEffect(() => {
+    const handleOnline = async () => {
+      await flushAll();
+      const synced = await syncOutbox();
+      if (synced) {
+        const rows = await fetchPage(0);
+        if (rows) {
+          for (const n of rows) {
+            lastSavedHtmlRef.current.set(n.id, n.content_html);
+          }
+          setNotes(rows);
+          offsetRef.current = rows.length;
+          setHasMore(rows.length === PAGE_SIZE);
+          if (!isFiltered) {
+            persistCache(rows);
+          }
+        }
+      }
+    };
+
+    window.addEventListener('online', handleOnline);
+    return () => window.removeEventListener('online', handleOnline);
+  }, [fetchPage, flushAll, isFiltered, persistCache, syncOutbox]);
 
   // Flush pending edits when side panel hides or closes
   useEffect(() => {
@@ -255,7 +469,7 @@ export function useNotes(
   }, [flushAll]);
 
   const loadMore = useCallback(async () => {
-    if (loadingMore || !hasMore) return;
+    if (loadingMore || !hasMore || !navigator.onLine) return;
 
     setLoadingMore(true);
     const from = offsetRef.current;
@@ -283,42 +497,55 @@ export function useNotes(
 
     try {
       const nowMs = Date.now();
-      const { data, error } = await supabase
-        .from('notesbar_notes')
-        .insert({
-          user_id: userId,
-          content_html: '',
-          plain_text: '',
-          is_archived: false,
-          sort_order: nowMs,
-        })
-        .select(
-          'id, user_id, content_html, plain_text, is_archived, sort_order, created_at, updated_at',
-        )
-        .single();
+      const nowIso = new Date(nowMs).toISOString();
+      const localNote: NoteRow = {
+        id: crypto.randomUUID(),
+        user_id: userId,
+        content_html: '',
+        plain_text: '',
+        is_archived: false,
+        sort_order: nowMs,
+        created_at: nowIso,
+        updated_at: nowIso,
+      };
 
-      if (error || !data) {
-        setSaveStatus('error');
-        return null;
-      }
-
-      const created = data as NoteRow;
-      lastSavedHtmlRef.current.set(created.id, created.content_html);
-
+      lastSavedHtmlRef.current.set(localNote.id, localNote.content_html);
       setNotes((prev) => {
         const next = isFiltered
-          ? [created, ...prev]
-          : sortNotesList([created, ...prev]);
+          ? [localNote, ...prev]
+          : sortNotesList([localNote, ...prev]);
         offsetRef.current = Math.max(offsetRef.current + 1, next.length);
         persistCache(next);
         return next;
       });
 
-      return created;
+      if (!navigator.onLine) {
+        await enqueueOutbox({ type: 'upsert', note: localNote });
+        return localNote;
+      }
+
+      const { error } = await supabase.from('notesbar_notes').insert({
+        id: localNote.id,
+        user_id: userId,
+        content_html: '',
+        plain_text: '',
+        is_archived: false,
+        sort_order: nowMs,
+      });
+
+      if (error) {
+        if (isNetworkFailure(error)) {
+          await enqueueOutbox({ type: 'upsert', note: localNote });
+        } else {
+          setSaveStatus('error');
+        }
+      }
+
+      return localNote;
     } finally {
       setCreating(false);
     }
-  }, [creating, isFiltered, persistCache, userId]);
+  }, [creating, enqueueOutbox, isFiltered, persistCache, userId]);
 
   const updateNoteContent = useCallback(
     (noteId: string, contentHtml: string, plainText: string) => {
@@ -342,7 +569,6 @@ export function useNotes(
               }
             : n,
         );
-        // Preserve relevance order while actively searching by text
         const next = trimmedQuery.length > 0 ? updated : sortNotesList(updated);
         persistCache(next);
         return next;
@@ -399,21 +625,36 @@ export function useNotes(
 
       if (computedSortOrder === null) return;
 
+      if (!navigator.onLine) {
+        await enqueueOutbox({
+          type: 'patch',
+          noteId,
+          patch: { sort_order: computedSortOrder },
+        });
+        return;
+      }
+
       setSaveStatus('saving');
       const { error } = await supabase
         .from('notesbar_notes')
-        .update({
-          sort_order: computedSortOrder,
-        })
+        .update({ sort_order: computedSortOrder })
         .eq('id', noteId);
 
       if (error) {
-        setSaveStatus('error');
+        if (isNetworkFailure(error)) {
+          await enqueueOutbox({
+            type: 'patch',
+            noteId,
+            patch: { sort_order: computedSortOrder },
+          });
+        } else {
+          setSaveStatus('error');
+        }
         return;
       }
       markSavedBrief();
     },
-    [flushNote, markSavedBrief, persistCache],
+    [enqueueOutbox, flushNote, markSavedBrief, persistCache],
   );
 
   const toggleArchive = useCallback(
@@ -440,7 +681,6 @@ export function useNotes(
         return next;
       });
 
-      setSaveStatus('saving');
       const payload: {
         is_archived: boolean;
         updated_at: string;
@@ -453,18 +693,28 @@ export function useNotes(
         payload.sort_order = nextSortOrder;
       }
 
+      if (!navigator.onLine) {
+        await enqueueOutbox({ type: 'patch', noteId, patch: payload });
+        return;
+      }
+
+      setSaveStatus('saving');
       const { error } = await supabase
         .from('notesbar_notes')
         .update(payload)
         .eq('id', noteId);
 
       if (error) {
-        setSaveStatus('error');
+        if (isNetworkFailure(error)) {
+          await enqueueOutbox({ type: 'patch', noteId, patch: payload });
+        } else {
+          setSaveStatus('error');
+        }
         return;
       }
       markSavedBrief();
     },
-    [flushNote, markSavedBrief, persistCache, trimmedQuery],
+    [enqueueOutbox, flushNote, markSavedBrief, persistCache, trimmedQuery],
   );
 
   return {

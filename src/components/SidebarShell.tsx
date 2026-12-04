@@ -52,6 +52,15 @@ function SaveBadge({ status }: { status: SaveStatus }) {
     );
   }
 
+  if (status === 'offline') {
+    return (
+      <span className="inline-flex items-center gap-1 text-[11px] text-amber-600 animate-fade-in">
+        <CloudOff className="h-3 w-3" />
+        <span>Sin conexión</span>
+      </span>
+    );
+  }
+
   return (
     <span className="inline-flex items-center gap-1 text-[11px] text-rose-500 animate-fade-in">
       <CloudOff className="h-3 w-3" />
