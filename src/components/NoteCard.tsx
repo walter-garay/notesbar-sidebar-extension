@@ -170,7 +170,7 @@ export function NoteCard({
   };
 
   const iconBtnClass =
-    'flex h-6 w-6 items-center justify-center rounded-md text-slate-400 transition-colors duration-150 hover:bg-slate-200/70 hover:text-slate-700 dark:text-slate-500 dark:hover:bg-slate-800 dark:hover:text-slate-200 disabled:pointer-events-none disabled:opacity-30';
+    'flex h-6 w-6 items-center justify-center rounded-md text-slate-400 transition-colors duration-150 hover:bg-slate-200/70 hover:text-slate-700 dark:text-[#9aa1b2] dark:hover:bg-[#2f3340] dark:hover:text-[#e6e8ee] disabled:pointer-events-none disabled:opacity-30';
 
   const cardActionIcons = note.is_archived ? (
     <div
@@ -263,14 +263,14 @@ export function NoteCard({
       />
 
       <div
-        className={`notesbar-editor relative rounded-2xl border bg-white px-3.5 py-3 transition-colors transition-shadow duration-200 dark:bg-slate-900 ${
+        className={`notesbar-editor relative rounded-2xl border bg-white px-3.5 py-3 transition-colors transition-shadow duration-200 dark:bg-[#252830] ${
           note.is_archived
-            ? 'border-slate-200/70 bg-slate-100/70 text-slate-400 opacity-65 dark:border-slate-800 dark:bg-slate-900/50 dark:text-slate-500'
+            ? 'border-slate-200/70 bg-slate-100/70 text-slate-400 opacity-65 dark:border-[#2e323d] dark:bg-[#20232b] dark:text-[#7c8396]'
             : isDragging
-              ? 'border-blue-400 shadow-lg ring-3 ring-blue-500/20 dark:border-blue-500'
+              ? 'border-blue-400 shadow-lg ring-3 ring-blue-500/20 dark:border-[#5b9bff]'
               : isActive
-                ? 'border-blue-500 shadow-sm ring-3 ring-blue-500/12 dark:border-blue-500/80'
-                : 'cursor-text border-slate-200/80 shadow-2xs hover:border-slate-300 hover:shadow-xs dark:border-slate-800 dark:hover:border-slate-700'
+                ? 'border-blue-500 shadow-sm ring-3 ring-blue-500/12 dark:border-[#5b9bff] dark:ring-blue-400/15'
+                : 'cursor-text border-slate-200/80 shadow-2xs hover:border-slate-300 hover:shadow-xs dark:border-[#323642] dark:hover:border-[#424857]'
         }`}
       >
         <EditorContent editor={editor} />

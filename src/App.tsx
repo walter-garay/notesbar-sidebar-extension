@@ -10,7 +10,7 @@ export function App() {
 
   if (loading) {
     return (
-      <div className="flex h-full items-center justify-center bg-[#f8f9fb] dark:bg-slate-950">
+      <div className="flex h-full items-center justify-center bg-[#f8f9fb] dark:bg-[#1c1e24]">
         <Loader2 className="h-5 w-5 animate-spin text-blue-500" />
       </div>
     );

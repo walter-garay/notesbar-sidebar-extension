@@ -66,7 +66,7 @@
 }
 
 .dark .notesbar-editor .tiptap {
-  color: #e2e8f0;
+  color: #e6e8ee;
 }
 
 .notesbar-editor .tiptap p {
@@ -90,7 +90,7 @@
 }
 
 .dark .notesbar-editor .tiptap p.is-editor-empty:first-child::before {
-  color: #64748b;
+  color: #7c8396;
 }
 
 .notesbar-editor .tiptap ul:not([data-type="taskList"]) {
@@ -133,8 +133,8 @@
 }
 
 .dark .notesbar-editor .tiptap ul[data-type="taskList"] li > label input[type="checkbox"] {
-  border-color: #475569;
-  background-color: #0f172a;
+  border-color: #4b5263;
+  background-color: #1f2229;
 }
 
 .notesbar-editor .tiptap ul[data-type="taskList"] li > label input[type="checkbox"]:checked {
@@ -165,7 +165,7 @@
 }
 
 .dark .notesbar-editor .tiptap ul[data-type="taskList"] li[data-checked="true"] > div > p {
-  color: #64748b;
+  color: #7c8396;
 }
 
 .notesbar-editor .tiptap blockquote {
@@ -176,8 +176,8 @@
 }
 
 .dark .notesbar-editor .tiptap blockquote {
-  border-left-color: #475569;
-  color: #94a3b8;
+  border-left-color: #4b5263;
+  color: #a3aab9;
 }
 
 .notesbar-editor .tiptap a {
@@ -210,9 +210,9 @@
 }
 
 .dark ::-webkit-scrollbar-thumb {
-  background: #334155;
+  background: #3a3f4d;
 }
 
 .dark ::-webkit-scrollbar-thumb:hover {
-  background: #475569;
+  background: #4e5566;
 }

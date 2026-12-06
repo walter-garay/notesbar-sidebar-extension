@@ -285,23 +285,39 @@ export function SidebarShell({
   }, [hasMore, loading, loadMore]);
 
   return (
-    <div className="flex h-full flex-col bg-[#f8f9fb] animate-fade-in dark:bg-slate-950">
-      {/* Sticky minimalist header */}
-      <header className="sticky top-0 z-20 flex items-center justify-between border-b border-slate-200/70 bg-[#f8f9fb]/90 px-4 py-3 backdrop-blur-md dark:border-slate-800/80 dark:bg-slate-950/90">
-        <div className="flex min-w-0 items-center gap-2">
-          <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-blue-500/10 text-blue-600 dark:bg-blue-500/20 dark:text-blue-400">
-            <StickyNote className="h-4 w-4" strokeWidth={2} />
-          </div>
-          <h1 className="shrink-0 text-sm font-semibold tracking-tight text-slate-800 dark:text-slate-100">
-            Mis notas
-          </h1>
-          <span className="inline-flex h-5 min-w-5 shrink-0 items-center justify-center rounded-full bg-slate-200/80 px-1.5 text-[11px] font-medium text-slate-600 dark:bg-slate-800 dark:text-slate-300">
+    <div className="flex h-full flex-col bg-[#f8f9fb] animate-fade-in dark:bg-[#1c1e24]">
+      {/* Sticky minimalist header: X + count on left, theme + Nueva nota on right */}
+      <header className="sticky top-0 z-20 flex items-center justify-between border-b border-slate-200/70 bg-[#f8f9fb]/90 px-3.5 py-2.5 backdrop-blur-md dark:border-[#2e323d] dark:bg-[#1c1e24]/90">
+        <div className="flex items-center gap-2">
+          <button
+            type="button"
+            onClick={handleClosePanel}
+            title="Cerrar panel"
+            aria-label="Cerrar panel"
+            className="flex h-8 w-8 items-center justify-center rounded-xl text-slate-400 transition-all duration-200 hover:bg-slate-200/60 hover:text-slate-700 active:scale-95 dark:text-[#9aa1b2] dark:hover:bg-[#2b2f3a] dark:hover:text-[#e6e8ee]"
+          >
+            <X className="h-4 w-4" />
+          </button>
+
+          <span
+            title={`${notes.length} ${notes.length === 1 ? 'nota' : 'notas'}`}
+            className="inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-slate-200/80 px-2 text-[11px] font-medium text-slate-600 dark:bg-[#2b2f3a] dark:text-[#c5cad6]"
+          >
             {notes.length}
           </span>
-          <SaveBadge status={saveStatus} syncingCloud={syncingCloud} />
         </div>
 
-        <div className="flex shrink-0 items-center gap-1">
+        <div className="flex shrink-0 items-center gap-1.5">
+          <button
+            type="button"
+            onClick={onToggleTheme}
+            title={dark ? 'Modo claro' : 'Modo oscuro'}
+            aria-label={dark ? 'Modo claro' : 'Modo oscuro'}
+            className="flex h-8 w-8 items-center justify-center rounded-xl text-slate-400 transition-all duration-200 hover:bg-slate-200/60 hover:text-slate-700 active:scale-95 dark:text-[#9aa1b2] dark:hover:bg-[#2b2f3a] dark:hover:text-[#e6e8ee]"
+          >
+            {dark ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
+          </button>
+
           <button
             type="button"
             onClick={handleCreateNote}
@@ -314,26 +330,6 @@ export function SidebarShell({
               <Plus className="h-3.5 w-3.5" strokeWidth={2.2} />
             )}
             <span>Nueva nota</span>
-          </button>
-
-          <button
-            type="button"
-            onClick={onToggleTheme}
-            title={dark ? 'Modo claro' : 'Modo oscuro'}
-            aria-label={dark ? 'Modo claro' : 'Modo oscuro'}
-            className="flex h-8 w-8 items-center justify-center rounded-xl text-slate-400 transition-all duration-200 hover:bg-slate-200/60 hover:text-slate-700 active:scale-95 dark:text-slate-500 dark:hover:bg-slate-800 dark:hover:text-slate-200"
-          >
-            {dark ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
-          </button>
-
-          <button
-            type="button"
-            onClick={handleClosePanel}
-            title="Cerrar panel"
-            aria-label="Cerrar panel"
-            className="flex h-8 w-8 items-center justify-center rounded-xl text-slate-400 transition-all duration-200 hover:bg-slate-200/60 hover:text-slate-700 active:scale-95 dark:text-slate-500 dark:hover:bg-slate-800 dark:hover:text-slate-200"
-          >
-            <X className="h-4 w-4" />
           </button>
         </div>
       </header>
@@ -348,6 +344,13 @@ export function SidebarShell({
         onClearTags={handleClearFilterTags}
       />
 
+      {/* Dedicated non-overlapping status strip for cloud sync / autosave */}
+      {(syncingCloud || saveStatus !== 'idle') && (
+        <div className="flex items-center justify-center border-b border-slate-200/50 bg-white/70 px-3.5 py-1 dark:border-[#2e323d] dark:bg-[#23262f]/80">
+          <SaveBadge status={saveStatus} syncingCloud={syncingCloud} />
+        </div>
+      )}
+
       {/* Main scrollable notes column */}
       <main className="flex-1 overflow-y-auto px-3.5 py-3.5">
         {loading ? (
@@ -357,7 +360,7 @@ export function SidebarShell({
         ) : notes.length === 0 ? (
           <div className="flex h-full flex-col items-center justify-center px-4 text-center">
             <div className="max-w-[240px] animate-fade-slide-up">
-              <div className="mx-auto mb-3.5 flex h-12 w-12 items-center justify-center rounded-2xl border border-slate-200/80 bg-white text-slate-400 shadow-xs dark:border-slate-800 dark:bg-slate-900 dark:text-slate-500">
+              <div className="mx-auto mb-3.5 flex h-12 w-12 items-center justify-center rounded-2xl border border-slate-200/80 bg-white text-slate-400 shadow-xs dark:border-[#323642] dark:bg-[#252830] dark:text-[#9aa1b2]">
                 {isFiltered ? (
                   <Search className="h-5 w-5" strokeWidth={1.8} />
                 ) : (
@@ -455,7 +458,7 @@ export function SidebarShell({
       </main>
 
       {/* Subtle footer with email & sign out */}
-      <footer className="flex items-center justify-between border-t border-slate-200/60 px-4 py-2 text-[11px] text-slate-400 dark:border-slate-800/80 dark:text-slate-500">
+      <footer className="flex items-center justify-between border-t border-slate-200/60 px-4 py-2 text-[11px] text-slate-400 dark:border-[#2e323d] dark:text-[#9aa1b2]">
         <span className="truncate">{user.email}</span>
         <button
           type="button"
@@ -463,7 +466,7 @@ export function SidebarShell({
           disabled={signingOut}
           title="Cerrar sesión"
           aria-label="Cerrar sesión"
-          className="ml-2 inline-flex shrink-0 items-center gap-1 rounded-lg px-2 py-1 text-[11px] font-medium text-slate-500 transition-colors hover:bg-slate-200/60 hover:text-slate-700 disabled:opacity-50 dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-slate-200"
+          className="ml-2 inline-flex shrink-0 items-center gap-1 rounded-lg px-2 py-1 text-[11px] font-medium text-slate-500 transition-colors hover:bg-slate-200/60 hover:text-slate-700 disabled:opacity-50 dark:text-[#9aa1b2] dark:hover:bg-[#2b2f3a] dark:hover:text-[#e6e8ee]"
         >
           <LogOut className="h-3 w-3" />
           <span>Salir</span>

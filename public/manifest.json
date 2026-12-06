@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Notesbar",
-  "version": "0.1.0",
+  "version": "1.0.0",
   "description": "Notas rápidas y ordenadas en tu barra lateral.",
   "permissions": ["sidePanel", "storage"],
   "host_permissions": ["https://*.supabase.co/*"],

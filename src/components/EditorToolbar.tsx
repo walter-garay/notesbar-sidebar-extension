@@ -87,8 +87,8 @@ export function EditorToolbar({
   const btnClass = (active: boolean) =>
     `flex h-7 w-7 items-center justify-center rounded-lg transition-all duration-150 ${
       active
-        ? 'bg-blue-50 text-blue-600 dark:bg-blue-950/70 dark:text-blue-400'
-        : 'text-slate-500 hover:bg-slate-100 hover:text-slate-800 dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-slate-200'
+        ? 'bg-blue-50 text-blue-600 dark:bg-blue-500/15 dark:text-[#7ab0ff]'
+        : 'text-slate-500 hover:bg-slate-100 hover:text-slate-800 dark:text-[#9aa1b2] dark:hover:bg-[#2f3340] dark:hover:text-[#e6e8ee]'
     }`;
 
   if (!showFormatting && !rightActions) {
@@ -185,7 +185,7 @@ export function EditorToolbar({
       {showFormatting && editor && linkOpen && (
         <form
           onSubmit={applyLink}
-          className="mt-1.5 flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-2.5 py-1.5 shadow-xs animate-soft-pop dark:border-slate-700 dark:bg-slate-900"
+          className="mt-1.5 flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-2.5 py-1.5 shadow-xs animate-soft-pop dark:border-[#363b48] dark:bg-[#252830]"
         >
           <input
             type="url"
@@ -193,7 +193,7 @@ export function EditorToolbar({
             onChange={(e) => setLinkUrl(e.target.value)}
             placeholder="Pega o escribe un enlace..."
             autoFocus
-            className="min-w-0 flex-1 bg-transparent text-xs text-slate-700 placeholder:text-slate-400 focus:outline-none dark:text-slate-200 dark:placeholder:text-slate-500"
+            className="min-w-0 flex-1 bg-transparent text-xs text-slate-700 placeholder:text-slate-400 focus:outline-none dark:text-[#e6e8ee] dark:placeholder:text-[#7c8396]"
           />
           {isInLink && (
             <button

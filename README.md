@@ -6,6 +6,16 @@ Open or close your notes anytime with a single click on the toolbar icon or via 
 
 ---
 
+## Screenshots
+
+### Light mode
+![Notesbar Light Mode](docs/screenshots/notesbar-light-1280x800.png)
+
+### Soft dark mode
+![Notesbar Dark Mode](docs/screenshots/notesbar-dark-1280x800.png)
+
+---
+
 ## Features
 
 - **Native Browser Side Panel (Manifest V3):** Works seamlessly in Google Chrome and Brave without cluttering your tabs.
