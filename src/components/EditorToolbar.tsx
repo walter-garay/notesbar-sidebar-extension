@@ -87,9 +87,13 @@ export function EditorToolbar({
   const btnClass = (active: boolean) =>
     `flex h-7 w-7 items-center justify-center rounded-lg transition-all duration-150 ${
       active
-        ? 'bg-blue-50 text-blue-600'
-        : 'text-slate-500 hover:bg-slate-100 hover:text-slate-800'
+        ? 'bg-blue-50 text-blue-600 dark:bg-blue-950/70 dark:text-blue-400'
+        : 'text-slate-500 hover:bg-slate-100 hover:text-slate-800 dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-slate-200'
     }`;
+
+  if (!showFormatting && !rightActions) {
+    return null;
+  }
 
   return (
     <div className="mb-1">
@@ -118,7 +122,7 @@ export function EditorToolbar({
               <Italic className="h-3.5 w-3.5" strokeWidth={2.2} />
             </button>
 
-            <span className="mx-1 h-4 w-px bg-slate-200" />
+            <span className="mx-1 h-4 w-px bg-slate-200 dark:bg-slate-700" />
 
             <button
               type="button"
@@ -142,7 +146,7 @@ export function EditorToolbar({
               <ListTodo className="h-3.5 w-3.5" strokeWidth={2.1} />
             </button>
 
-            <span className="mx-1 h-4 w-px bg-slate-200" />
+            <span className="mx-1 h-4 w-px bg-slate-200 dark:bg-slate-700" />
 
             <button
               type="button"
@@ -181,7 +185,7 @@ export function EditorToolbar({
       {showFormatting && editor && linkOpen && (
         <form
           onSubmit={applyLink}
-          className="mt-1.5 flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-2.5 py-1.5 shadow-xs animate-soft-pop"
+          className="mt-1.5 flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-2.5 py-1.5 shadow-xs animate-soft-pop dark:border-slate-700 dark:bg-slate-900"
         >
           <input
             type="url"
@@ -189,7 +193,7 @@ export function EditorToolbar({
             onChange={(e) => setLinkUrl(e.target.value)}
             placeholder="Pega o escribe un enlace..."
             autoFocus
-            className="min-w-0 flex-1 bg-transparent text-xs text-slate-700 placeholder:text-slate-400 focus:outline-none"
+            className="min-w-0 flex-1 bg-transparent text-xs text-slate-700 placeholder:text-slate-400 focus:outline-none dark:text-slate-200 dark:placeholder:text-slate-500"
           />
           {isInLink && (
             <button

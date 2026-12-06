@@ -76,7 +76,7 @@ export function NoteCard({
   });
 
   const sortableStyle = {
-    transform: CSS.Transform.toString(transform),
+    transform: CSS.Translate.toString(transform),
     transition,
   };
 
@@ -170,84 +170,79 @@ export function NoteCard({
   };
 
   const iconBtnClass =
-    'flex h-6 w-6 items-center justify-center rounded-md text-slate-400 transition-colors duration-150 hover:bg-slate-200/70 hover:text-slate-700 disabled:pointer-events-none disabled:opacity-30';
+    'flex h-6 w-6 items-center justify-center rounded-md text-slate-400 transition-colors duration-150 hover:bg-slate-200/70 hover:text-slate-700 dark:text-slate-500 dark:hover:bg-slate-800 dark:hover:text-slate-200 disabled:pointer-events-none disabled:opacity-30';
 
-  const cardActionIcons = (
+  const cardActionIcons = note.is_archived ? (
     <div
       onClick={(e) => e.stopPropagation()}
-      className={`flex items-center gap-0.5 transition-opacity duration-150 ${
-        note.is_archived
-          ? 'opacity-70 group-hover:opacity-100'
-          : isActive || isDragging
-            ? 'opacity-100'
-            : 'opacity-40 group-hover:opacity-100'
-      }`}
+      className="flex items-center gap-0.5 opacity-0 transition-opacity duration-150 group-hover:opacity-100"
     >
-      {note.is_archived ? (
-        <button
-          type="button"
-          onClick={() => onToggleArchive(note.id, false)}
-          title="Desarchivar"
-          aria-label="Desarchivar"
-          className="flex h-6 w-6 items-center justify-center rounded-md text-slate-500 transition-colors duration-150 hover:bg-blue-50 hover:text-blue-600"
-        >
-          <ArchiveRestore className="h-3.5 w-3.5" />
-        </button>
-      ) : (
+      <button
+        type="button"
+        onClick={() => onToggleArchive(note.id, false)}
+        title="Desarchivar"
+        aria-label="Desarchivar"
+        className="flex h-6 w-6 items-center justify-center rounded-md text-slate-500 transition-colors duration-150 hover:bg-blue-50 hover:text-blue-600 dark:text-slate-400 dark:hover:bg-blue-950/60 dark:hover:text-blue-400"
+      >
+        <ArchiveRestore className="h-3.5 w-3.5" />
+      </button>
+    </div>
+  ) : isActive || isDragging ? (
+    <div
+      onClick={(e) => e.stopPropagation()}
+      className="flex items-center gap-0.5 animate-soft-pop"
+    >
+      {canReorder && (
         <>
-          {canReorder && (
-            <>
-              <button
-                type="button"
-                onMouseDown={(e) => e.preventDefault()}
-                onClick={() => onMoveUp(note.id)}
-                disabled={!canMoveUp}
-                title="Subir"
-                aria-label="Subir"
-                className={iconBtnClass}
-              >
-                <ArrowUp className="h-3.5 w-3.5" />
-              </button>
-
-              <button
-                type="button"
-                onMouseDown={(e) => e.preventDefault()}
-                onClick={() => onMoveDown(note.id)}
-                disabled={!canMoveDown}
-                title="Bajar"
-                aria-label="Bajar"
-                className={iconBtnClass}
-              >
-                <ArrowDown className="h-3.5 w-3.5" />
-              </button>
-
-              <button
-                type="button"
-                {...attributes}
-                {...listeners}
-                title="Arrastrar para ordenar"
-                aria-label="Arrastrar para ordenar"
-                className="flex h-6 w-6 touch-none cursor-grab items-center justify-center rounded-md text-slate-400 transition-colors duration-150 hover:bg-slate-200/70 hover:text-slate-700 active:cursor-grabbing"
-              >
-                <GripVertical className="h-3.5 w-3.5" />
-              </button>
-            </>
-          )}
+          <button
+            type="button"
+            onMouseDown={(e) => e.preventDefault()}
+            onClick={() => onMoveUp(note.id)}
+            disabled={!canMoveUp}
+            title="Subir"
+            aria-label="Subir"
+            className={iconBtnClass}
+          >
+            <ArrowUp className="h-3.5 w-3.5" />
+          </button>
 
           <button
             type="button"
             onMouseDown={(e) => e.preventDefault()}
-            onClick={() => onToggleArchive(note.id, true)}
-            title="Archivar"
-            aria-label="Archivar"
-            className="flex h-6 w-6 items-center justify-center rounded-md text-slate-400 transition-colors duration-150 hover:bg-amber-50 hover:text-amber-600"
+            onClick={() => onMoveDown(note.id)}
+            disabled={!canMoveDown}
+            title="Bajar"
+            aria-label="Bajar"
+            className={iconBtnClass}
           >
-            <Archive className="h-3.5 w-3.5" />
+            <ArrowDown className="h-3.5 w-3.5" />
+          </button>
+
+          <button
+            type="button"
+            {...attributes}
+            {...listeners}
+            title="Arrastrar para ordenar"
+            aria-label="Arrastrar para ordenar"
+            className="flex h-6 w-6 touch-none cursor-grab items-center justify-center rounded-md text-slate-400 transition-colors duration-150 hover:bg-slate-200/70 hover:text-slate-700 active:cursor-grabbing dark:text-slate-500 dark:hover:bg-slate-800 dark:hover:text-slate-200"
+          >
+            <GripVertical className="h-3.5 w-3.5" />
           </button>
         </>
       )}
+
+      <button
+        type="button"
+        onMouseDown={(e) => e.preventDefault()}
+        onClick={() => onToggleArchive(note.id, true)}
+        title="Archivar"
+        aria-label="Archivar"
+        className="flex h-6 w-6 items-center justify-center rounded-md text-slate-400 transition-colors duration-150 hover:bg-amber-50 hover:text-amber-600 dark:text-slate-500 dark:hover:bg-amber-950/60 dark:hover:text-amber-400"
+      >
+        <Archive className="h-3.5 w-3.5" />
+      </button>
     </div>
-  );
+  ) : null;
 
   return (
     <div
@@ -268,14 +263,14 @@ export function NoteCard({
       />
 
       <div
-        className={`notesbar-editor relative rounded-2xl border bg-white px-3.5 py-3 transition-all duration-200 ${
+        className={`notesbar-editor relative rounded-2xl border bg-white px-3.5 py-3 transition-colors transition-shadow duration-200 dark:bg-slate-900 ${
           note.is_archived
-            ? 'border-slate-200/70 bg-slate-100/70 text-slate-400 opacity-65'
+            ? 'border-slate-200/70 bg-slate-100/70 text-slate-400 opacity-65 dark:border-slate-800 dark:bg-slate-900/50 dark:text-slate-500'
             : isDragging
-              ? 'border-blue-400 shadow-lg ring-3 ring-blue-500/15'
+              ? 'border-blue-400 shadow-lg ring-3 ring-blue-500/20 dark:border-blue-500'
               : isActive
-                ? 'border-blue-500 shadow-sm ring-3 ring-blue-500/12'
-                : 'cursor-text border-slate-200/80 shadow-2xs hover:border-slate-300 hover:shadow-xs'
+                ? 'border-blue-500 shadow-sm ring-3 ring-blue-500/12 dark:border-blue-500/80'
+                : 'cursor-text border-slate-200/80 shadow-2xs hover:border-slate-300 hover:shadow-xs dark:border-slate-800 dark:hover:border-slate-700'
         }`}
       >
         <EditorContent editor={editor} />

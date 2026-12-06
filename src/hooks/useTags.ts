@@ -1,16 +1,42 @@
 import { useCallback, useEffect, useState } from 'react';
 import { supabase } from '../lib/supabase';
+import { extensionStorage } from '../lib/storage';
 import type { NoteTagRow, TagRow } from '../types/database';
+
+function getTagsCacheKey(userId: string) {
+  return `notesbar-tags-${userId}`;
+}
+
+function getNoteTagsCacheKey(userId: string) {
+  return `notesbar-note-tags-${userId}`;
+}
 
 export function useTags(userId: string) {
   const [tags, setTags] = useState<TagRow[]>([]);
   const [noteTagMap, setNoteTagMap] = useState<Record<string, string[]>>({});
 
-  // Load all user tags once
+  // Load cached tags immediately, then refresh from Supabase
   useEffect(() => {
     let active = true;
 
     async function loadTags() {
+      try {
+        const [cachedTags, cachedMap] = await Promise.all([
+          extensionStorage.getItem(getTagsCacheKey(userId)),
+          extensionStorage.getItem(getNoteTagsCacheKey(userId)),
+        ]);
+        if (active && cachedTags) {
+          setTags(JSON.parse(cachedTags) as TagRow[]);
+        }
+        if (active && cachedMap) {
+          setNoteTagMap(JSON.parse(cachedMap) as Record<string, string[]>);
+        }
+      } catch {
+        // Ignore invalid cache
+      }
+
+      if (!navigator.onLine) return;
+
       const { data, error } = await supabase
         .from('notesbar_tags')
         .select('id, user_id, name, created_at')
@@ -18,6 +44,12 @@ export function useTags(userId: string) {
 
       if (active && !error && data) {
         setTags(data as TagRow[]);
+        Promise.resolve(
+          extensionStorage.setItem(
+            getTagsCacheKey(userId),
+            JSON.stringify(data),
+          ),
+        ).catch(() => {});
       }
     }
 
@@ -52,9 +84,15 @@ export function useTags(userId: string) {
           next[row.note_id].push(row.tag_id);
         }
       }
+      Promise.resolve(
+        extensionStorage.setItem(
+          getNoteTagsCacheKey(userId),
+          JSON.stringify(next),
+        ),
+      ).catch(() => {});
       return next;
     });
-  }, []);
+  }, [userId]);
 
   const assignTagToNote = useCallback(
     async (noteId: string, tagId: string) => {

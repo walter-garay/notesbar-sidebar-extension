@@ -82,6 +82,7 @@ export function useNotes(
 ) {
   const [notes, setNotes] = useState<NoteRow[]>([]);
   const [loading, setLoading] = useState(true);
+  const [syncingCloud, setSyncingCloud] = useState(false);
   const [loadingMore, setLoadingMore] = useState(false);
   const [hasMore, setHasMore] = useState(true);
   const [saveStatus, setSaveStatus] = useState<SaveStatus>('idle');
@@ -356,16 +357,18 @@ export function useNotes(
     offsetRef.current = 0;
 
     async function init() {
+      let hasLocalCache = false;
       if (!isFiltered) {
         try {
           const cached = await extensionStorage.getItem(getCacheKey(userId));
-          if (active && cached) {
+          if (active && cached !== null) {
             const parsed = JSON.parse(cached) as NoteRow[];
-            if (Array.isArray(parsed) && parsed.length > 0) {
+            if (Array.isArray(parsed)) {
               for (const n of parsed) {
                 lastSavedHtmlRef.current.set(n.id, n.content_html);
               }
               setNotes(parsed);
+              hasLocalCache = true;
               setLoading(false);
             }
           }
@@ -385,23 +388,33 @@ export function useNotes(
         return;
       }
 
-      await syncOutbox();
+      if (active && (hasLocalCache || !isFiltered)) {
+        setSyncingCloud(true);
+      }
 
-      const rows = await fetchPage(0);
-      if (!active) return;
+      try {
+        await syncOutbox();
 
-      if (rows) {
-        for (const n of rows) {
-          lastSavedHtmlRef.current.set(n.id, n.content_html);
+        const rows = await fetchPage(0);
+        if (!active) return;
+
+        if (rows) {
+          for (const n of rows) {
+            lastSavedHtmlRef.current.set(n.id, n.content_html);
+          }
+          setNotes(rows);
+          offsetRef.current = rows.length;
+          setHasMore(rows.length === PAGE_SIZE);
+          if (!isFiltered) {
+            persistCache(rows);
+          }
         }
-        setNotes(rows);
-        offsetRef.current = rows.length;
-        setHasMore(rows.length === PAGE_SIZE);
-        if (!isFiltered) {
-          persistCache(rows);
+      } finally {
+        if (active) {
+          setLoading(false);
+          setSyncingCloud(false);
         }
       }
-      setLoading(false);
     }
 
     void init();
@@ -720,6 +733,7 @@ export function useNotes(
   return {
     notes,
     loading,
+    syncingCloud,
     loadingMore,
     hasMore,
     saveStatus,

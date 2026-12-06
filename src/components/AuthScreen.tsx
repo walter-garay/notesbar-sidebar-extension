@@ -55,27 +55,27 @@ export function AuthScreen({ onSignIn, onSignUp }: AuthScreenProps) {
   };
 
   return (
-    <div className="flex min-h-full flex-col items-center justify-center px-5 py-8">
+    <div className="flex min-h-full flex-col items-center justify-center bg-[#f8f9fb] px-5 py-8 dark:bg-slate-950">
       <div className="w-full max-w-[320px] animate-fade-slide-up">
         {/* Brand header */}
         <div className="mb-6 flex flex-col items-center text-center">
-          <div className="mb-3 flex h-11 w-11 items-center justify-center rounded-2xl bg-blue-500/10 text-blue-600 shadow-xs transition-transform duration-300 hover:scale-105">
+          <div className="mb-3 flex h-11 w-11 items-center justify-center rounded-2xl bg-blue-500/10 text-blue-600 shadow-xs transition-transform duration-300 hover:scale-105 dark:bg-blue-500/20 dark:text-blue-400">
             <StickyNote className="h-5 w-5" strokeWidth={2} />
           </div>
-          <h1 className="text-lg font-semibold tracking-tight text-slate-800">
+          <h1 className="text-lg font-semibold tracking-tight text-slate-800 dark:text-slate-100">
             Notesbar
           </h1>
-          <p className="mt-1 text-xs text-slate-500">
+          <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
             Tus notas siempre a mano
           </p>
         </div>
 
         {/* Auth card */}
-        <div className="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-xs">
+        <div className="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-xs dark:border-slate-800 dark:bg-slate-900">
           {/* Smooth segmented toggle */}
-          <div className="relative mb-5 grid grid-cols-2 rounded-xl bg-slate-100/90 p-1">
+          <div className="relative mb-5 grid grid-cols-2 rounded-xl bg-slate-100/90 p-1 dark:bg-slate-800">
             <div
-              className={`pointer-events-none absolute top-1 bottom-1 left-1 w-[calc(50%-4px)] rounded-lg bg-white shadow-xs transition-transform duration-250 ease-out ${
+              className={`pointer-events-none absolute top-1 bottom-1 left-1 w-[calc(50%-4px)] rounded-lg bg-white shadow-xs transition-transform duration-250 ease-out dark:bg-slate-700 ${
                 mode === 'signup' ? 'translate-x-full' : 'translate-x-0'
               }`}
             />
@@ -84,8 +84,8 @@ export function AuthScreen({ onSignIn, onSignUp }: AuthScreenProps) {
               onClick={() => switchMode('signin')}
               className={`relative z-10 rounded-lg py-1.5 text-xs font-medium transition-colors duration-200 ${
                 mode === 'signin'
-                  ? 'text-slate-800'
-                  : 'text-slate-500 hover:text-slate-700'
+                  ? 'text-slate-800 dark:text-white'
+                  : 'text-slate-500 hover:text-slate-700 dark:text-slate-400 dark:hover:text-slate-200'
               }`}
             >
               Iniciar sesión
@@ -95,8 +95,8 @@ export function AuthScreen({ onSignIn, onSignUp }: AuthScreenProps) {
               onClick={() => switchMode('signup')}
               className={`relative z-10 rounded-lg py-1.5 text-xs font-medium transition-colors duration-200 ${
                 mode === 'signup'
-                  ? 'text-slate-800'
-                  : 'text-slate-500 hover:text-slate-700'
+                  ? 'text-slate-800 dark:text-white'
+                  : 'text-slate-500 hover:text-slate-700 dark:text-slate-400 dark:hover:text-slate-200'
               }`}
             >
               Crear cuenta
@@ -107,7 +107,7 @@ export function AuthScreen({ onSignIn, onSignUp }: AuthScreenProps) {
             <div>
               <label
                 htmlFor="auth-email"
-                className="mb-1.5 block text-xs font-medium text-slate-600"
+                className="mb-1.5 block text-xs font-medium text-slate-600 dark:text-slate-300"
               >
                 Correo
               </label>
@@ -119,14 +119,14 @@ export function AuthScreen({ onSignIn, onSignUp }: AuthScreenProps) {
                 onChange={(e) => setEmail(e.target.value)}
                 placeholder="tu@correo.com"
                 disabled={submitting}
-                className="w-full rounded-xl border border-slate-200 bg-slate-50/50 px-3 py-2 text-sm text-slate-800 placeholder:text-slate-400 transition-all duration-200 focus:border-blue-500 focus:bg-white focus:ring-3 focus:ring-blue-500/15 focus:outline-none disabled:opacity-60"
+                className="w-full rounded-xl border border-slate-200 bg-slate-50/50 px-3 py-2 text-sm text-slate-800 placeholder:text-slate-400 transition-all duration-200 focus:border-blue-500 focus:bg-white focus:ring-3 focus:ring-blue-500/15 focus:outline-none disabled:opacity-60 dark:border-slate-700 dark:bg-slate-800/70 dark:text-slate-100 dark:placeholder:text-slate-500 dark:focus:bg-slate-800"
               />
             </div>
 
             <div>
               <label
                 htmlFor="auth-password"
-                className="mb-1.5 block text-xs font-medium text-slate-600"
+                className="mb-1.5 block text-xs font-medium text-slate-600 dark:text-slate-300"
               >
                 Contraseña
               </label>
@@ -141,7 +141,7 @@ export function AuthScreen({ onSignIn, onSignUp }: AuthScreenProps) {
                   onChange={(e) => setPassword(e.target.value)}
                   placeholder="Mínimo 6 caracteres"
                   disabled={submitting}
-                  className="w-full rounded-xl border border-slate-200 bg-slate-50/50 py-2 pr-9 pl-3 text-sm text-slate-800 placeholder:text-slate-400 transition-all duration-200 focus:border-blue-500 focus:bg-white focus:ring-3 focus:ring-blue-500/15 focus:outline-none disabled:opacity-60"
+                  className="w-full rounded-xl border border-slate-200 bg-slate-50/50 py-2 pr-9 pl-3 text-sm text-slate-800 placeholder:text-slate-400 transition-all duration-200 focus:border-blue-500 focus:bg-white focus:ring-3 focus:ring-blue-500/15 focus:outline-none disabled:opacity-60 dark:border-slate-700 dark:bg-slate-800/70 dark:text-slate-100 dark:placeholder:text-slate-500 dark:focus:bg-slate-800"
                 />
                 <button
                   type="button"
